@@ -66,6 +66,35 @@
       </div>
     </main>
 
+    <!-- ===== Vista: En casa (inventario) ===== -->
+    <main id="vista-casa" class="vista" aria-labelledby="titulo-casa" hidden>
+      <header class="cabecera">
+        <div class="cabecera-fila">
+          <h1 id="titulo-casa">En casa</h1>
+          <p id="progreso-casa" class="progreso" aria-live="polite"></p>
+        </div>
+        <form id="form-casa" class="agregar" autocomplete="off">
+          <label for="campo-casa" class="oculto">Agregar algo que ya tenés</label>
+          <input
+            id="campo-casa"
+            type="text"
+            enterkeyhint="done"
+            placeholder="Ya tengo… (ej: arroz)"
+            autocapitalize="sentences"
+            spellcheck="false"
+          />
+          <button type="submit" class="boton-agregar" aria-label="Agregar a En casa">+</button>
+        </form>
+      </header>
+
+      <section id="lista-casa" class="lista" aria-label="Lo que tenés, por lugar"></section>
+
+      <div id="casa-vacia" class="vacio" hidden>
+        <p class="vacio-titulo">No hay nada cargado</p>
+        <p>Cuando toques <b>Terminé la compra</b>, lo que tachaste aparece acá. También podés agregar a mano lo que ya tenés.</p>
+      </div>
+    </main>
+
     <!-- ===== Vista: Frecuentes ===== -->
     <main id="vista-frecuentes" class="vista" aria-labelledby="titulo-frecuentes" hidden>
       <header class="cabecera">
@@ -86,6 +115,10 @@
       <button type="button" class="pestana activa" data-vista="lista" aria-current="page">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>
         <span>Lista</span>
+      </button>
+      <button type="button" class="pestana" data-vista="casa">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1v-9.5Z"/></svg>
+        <span>En casa</span>
       </button>
       <button type="button" class="pestana" data-vista="frecuentes">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg>
@@ -114,6 +147,30 @@
           <button type="button" id="editar-cancelar" class="boton secundario">Cancelar</button>
           <!-- autofocus acá para que al abrir no salte el teclado -->
           <button type="submit" id="editar-guardar" class="boton primario" autofocus>Guardar</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- ===== Ventana para editar algo de "En casa" ===== -->
+    <dialog id="dialogo-casa" class="hoja">
+      <form method="dialog" id="form-editar-casa">
+        <h2>Editar</h2>
+        <label class="campo">
+          <span>Nombre</span>
+          <input id="casa-nombre" type="text" required autocomplete="off" />
+        </label>
+        <label class="campo">
+          <span>Cantidad <small>(opcional)</small></span>
+          <input id="casa-cantidad" type="text" placeholder="ej: 2, 1 kg" autocomplete="off" />
+        </label>
+        <fieldset class="campo">
+          <legend>¿Dónde está?</legend>
+          <div id="casa-lugares" class="chips"></div>
+        </fieldset>
+        <div class="hoja-botones">
+          <button type="button" id="casa-sacar" class="boton peligro">Sacar</button>
+          <button type="button" id="casa-cancelar" class="boton secundario">Cancelar</button>
+          <button type="submit" class="boton primario" autofocus>Guardar</button>
         </div>
       </form>
     </dialog>

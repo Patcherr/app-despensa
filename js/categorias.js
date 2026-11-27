@@ -112,6 +112,22 @@ export function normalizar(texto) {
     .trim();
 }
 
+// Pasa una palabra a singular, lo justo para comparar productos:
+// "yerbas" → "yerba", "limones" → "limon", "panes" → "pan", "fideos" → "fideo".
+function singular(palabra) {
+  if (palabra.length <= 3) return palabra;
+  // "-es" solo si antes hay vocal + consonante: limones → limon, pero postres → postre.
+  if (/[aeiou][lnrdzj]es$/.test(palabra)) return palabra.slice(0, -2);
+  if (palabra.endsWith('s')) return palabra.slice(0, -1);
+  return palabra;
+}
+
+// Clave para saber si dos nombres son el mismo producto:
+// sin tildes, sin mayúsculas y en singular ("Yerbas" y "yerba" son lo mismo).
+export function claveProducto(nombre) {
+  return normalizar(nombre).split(' ').map(singular).join(' ');
+}
+
 // Armamos una lista plana [{palabra, categoria, regex}] ordenada de la palabra
 // más larga a la más corta, así "jabon en polvo" gana sobre "jabon"
 // y "dulce de leche" gana sobre "leche".
@@ -128,6 +144,28 @@ const REGLAS = Object.entries(PALABRAS)
     })
   )
   .sort((a, b) => b.palabra.length - a.palabra.length);
+
+// ---------- Lugar en casa (Etapa 2) ----------
+// Regla general por categoría: lo fresco a la heladera, lo congelado al freezer
+// y todo lo demás a la alacena.
+const LUGAR_POR_CATEGORIA = {
+  'Lácteos': 'Heladera',
+  'Carnes': 'Heladera',
+  'Verdulería': 'Heladera',
+  'Congelados': 'Freezer',
+};
+
+// Excepciones: verduras y frutas que se guardan afuera de la heladera.
+const VAN_A_LA_ALACENA = ['papa', 'cebolla', 'ajo', 'batata', 'banana', 'zapallo', 'calabaza'];
+
+export function adivinarLugar(nombre, categoria) {
+  const palabras = normalizar(nombre).split(' ');
+  const esExcepcion = palabras.some((p) =>
+    VAN_A_LA_ALACENA.some((ex) => p === ex || p === ex + 's' || p === ex + 'es')
+  );
+  if (esExcepcion) return 'Alacena';
+  return LUGAR_POR_CATEGORIA[categoria] || 'Alacena';
+}
 
 // Devuelve la categoría sugerida para un producto, o 'Otros' si no la reconoce.
 export function adivinarCategoria(nombre) {

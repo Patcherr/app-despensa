@@ -9,6 +9,7 @@ const campo = $('#campo-agregar');
 const listaEl = $('#lista');
 const sugerenciasEl = $('#sugerencias');
 const frecuentesEl = $('#lista-frecuentes');
+const casaEl = $('#lista-casa');
 
 // ---------- Dibujar la lista ----------
 
@@ -61,6 +62,51 @@ function dibujarLista(estado) {
   listaEl.innerHTML = html;
 }
 
+// "hace cuánto" en palabras cortas: hoy, ayer, hace 5 días, hace 3 semanas.
+function haceCuanto(fecha) {
+  const dias = Math.floor((Date.now() - fecha) / 86400000);
+  if (dias <= 0) return 'desde hoy';
+  if (dias === 1) return 'desde ayer';
+  if (dias < 14) return `hace ${dias} días`;
+  if (dias < 60) return `hace ${Math.round(dias / 7)} semanas`;
+  return `hace ${Math.round(dias / 30)} meses`;
+}
+
+function dibujarCasa(estado) {
+  const { inventario } = estado;
+  $('#casa-vacia').hidden = inventario.length > 0;
+  $('#progreso-casa').textContent = inventario.length
+    ? `${inventario.length} ${inventario.length === 1 ? 'producto' : 'productos'}`
+    : '';
+
+  casaEl.innerHTML = datos.LUGARES.map((lugar) => {
+    // Dentro de cada lugar, orden alfabético: es más fácil encontrar las cosas.
+    const delLugar = inventario
+      .filter((i) => i.lugar === lugar)
+      .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+    if (!delLugar.length) return '';
+    const filas = delLugar
+      .map(
+        (i) => `
+        <li class="fila" data-id="${i.id}">
+          <span class="fila-borrar" aria-hidden="true">Sacar</span>
+          <div class="item">
+            <button type="button" class="item-tocar casa-abrir" aria-label="Editar ${escapar(i.nombre)}">
+              <span class="casa-texto">
+                <span class="item-nombre">${escapar(i.nombre)}</span>
+                <small>${haceCuanto(i.desde)}</small>
+              </span>
+              ${i.cantidad ? `<span class="cantidad">${escapar(i.cantidad)}</span>` : ''}
+            </button>
+            <button type="button" class="se-termino">Se terminó</button>
+          </div>
+        </li>`
+      )
+      .join('');
+    return `<div class="grupo"><h2>${lugar}</h2><ul>${filas}</ul></div>`;
+  }).join('');
+}
+
 function dibujarFrecuentes() {
   const lista = datos.frecuentes();
   $('#frecuentes-vacio').hidden = lista.length > 0;
@@ -68,6 +114,7 @@ function dibujarFrecuentes() {
     .map((f) => {
       const enLista = datos.estaEnLista(f.nombre);
       const veces = f.veces === 1 ? '1 vez' : `${f.veces} veces`;
+      const enCasa = datos.estaEnCasa(f.nombre) ? ' · <b>en casa</b>' : '';
       return `
       <li class="frecuente ${enLista ? 'en-lista' : ''}" data-nombre="${escapar(f.nombre)}">
         <button type="button" class="frecuente-agregar" aria-label="${
@@ -76,7 +123,7 @@ function dibujarFrecuentes() {
           <span class="frecuente-mas" aria-hidden="true">${enLista ? '✓' : '+'}</span>
           <span class="frecuente-texto">
             <span>${escapar(f.nombre)}</span>
-            <small>${f.categoria} · ${veces}</small>
+            <small>${f.categoria} · ${veces}${enCasa}</small>
           </span>
         </button>
         <button type="button" class="frecuente-olvidar" aria-label="Sacar ${escapar(f.nombre)} de frecuentes">×</button>
@@ -87,6 +134,7 @@ function dibujarFrecuentes() {
 
 function dibujarTodo(estado) {
   dibujarLista(estado);
+  dibujarCasa(estado);
   dibujarFrecuentes();
 }
 
@@ -155,46 +203,52 @@ listaEl.addEventListener('click', (evento) => {
 });
 
 // Deslizar a la izquierda para borrar (con opción de deshacer).
-let gesto = null;
+// Se usa en la lista de compras y en "En casa"; cada una dice qué hacer al borrar.
+function activarDeslizar(contenedor, alBorrar) {
+  let gesto = null;
 
-listaEl.addEventListener('touchstart', (evento) => {
-  const item = evento.target.closest('.item');
-  if (!item || evento.touches.length > 1) return;
-  const t = evento.touches[0];
-  gesto = { item, x0: t.clientX, y0: t.clientY, dx: 0, horizontal: null };
-}, { passive: true });
+  contenedor.addEventListener('touchstart', (evento) => {
+    const item = evento.target.closest('.item');
+    if (!item || evento.touches.length > 1) return;
+    const t = evento.touches[0];
+    gesto = { item, x0: t.clientX, y0: t.clientY, dx: 0, horizontal: null };
+  }, { passive: true });
 
-listaEl.addEventListener('touchmove', (evento) => {
-  if (!gesto) return;
-  const t = evento.touches[0];
-  const dx = t.clientX - gesto.x0;
-  const dy = t.clientY - gesto.y0;
-  // Decidimos si es un deslizamiento horizontal o un scroll normal.
-  if (gesto.horizontal === null && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) {
-    gesto.horizontal = Math.abs(dx) > Math.abs(dy) * 1.2;
-  }
-  if (!gesto.horizontal) return;
-  gesto.dx = Math.min(0, dx);
-  gesto.item.classList.add('arrastrando');
-  gesto.item.style.transform = `translateX(${gesto.dx}px)`;
-}, { passive: true });
+  contenedor.addEventListener('touchmove', (evento) => {
+    if (!gesto) return;
+    const t = evento.touches[0];
+    const dx = t.clientX - gesto.x0;
+    const dy = t.clientY - gesto.y0;
+    // Decidimos si es un deslizamiento horizontal o un scroll normal.
+    if (gesto.horizontal === null && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) {
+      gesto.horizontal = Math.abs(dx) > Math.abs(dy) * 1.2;
+    }
+    if (!gesto.horizontal) return;
+    gesto.dx = Math.min(0, dx);
+    gesto.item.classList.add('arrastrando');
+    gesto.item.style.transform = `translateX(${gesto.dx}px)`;
+  }, { passive: true });
 
-listaEl.addEventListener('touchend', () => {
-  if (!gesto) return;
-  const { item, dx, horizontal } = gesto;
-  gesto = null;
-  if (!horizontal) return;
-  const fila = item.closest('.fila');
-  fila.dataset.ignorarClick = '1'; // que el gesto no cuente como toque
-  setTimeout(() => delete fila.dataset.ignorarClick, 400);
-  item.classList.remove('arrastrando');
-  if (dx < -item.offsetWidth * 0.35) {
-    item.style.transform = 'translateX(-100%)';
-    setTimeout(() => borrarConDeshacer(fila.dataset.id), 160);
-  } else {
-    item.style.transform = '';
-  }
-});
+  contenedor.addEventListener('touchend', () => {
+    if (!gesto) return;
+    const { item, dx, horizontal } = gesto;
+    gesto = null;
+    if (!horizontal) return;
+    const fila = item.closest('.fila');
+    fila.dataset.ignorarClick = '1'; // que el gesto no cuente como toque
+    setTimeout(() => delete fila.dataset.ignorarClick, 400);
+    item.classList.remove('arrastrando');
+    if (dx < -item.offsetWidth * 0.35) {
+      item.style.transform = 'translateX(-100%)';
+      setTimeout(() => alBorrar(fila.dataset.id), 160);
+    } else {
+      item.style.transform = '';
+    }
+  });
+}
+
+activarDeslizar(listaEl, (id) => borrarConDeshacer(id));
+activarDeslizar(casaEl, (id) => sacarDeCasaConDeshacer(id));
 
 function borrarConDeshacer(id) {
   const borrado = datos.borrarItem(id);
@@ -267,15 +321,20 @@ $('#btn-terminar').addEventListener('click', async () => {
   const pendientes = datos.obtenerEstado().items.length - tachados;
   const ok = await confirmar(
     '¿Terminaste la compra?',
-    `Se van a sacar ${tachados === 1 ? 'el producto tachado' : `los ${tachados} productos tachados`}.` +
+    `${tachados === 1 ? 'El producto tachado pasa' : `Los ${tachados} productos tachados pasan`} a En casa.` +
       (pendientes
         ? ` ${pendientes === 1 ? 'El que no tachaste queda' : `Los ${pendientes} que no tachaste quedan`} para la próxima.`
         : ''),
     'Sí, terminé'
   );
   if (!ok) return;
+  const copia = datos.copiaDelEstado();
   const n = datos.terminarCompra();
-  mostrarAviso(`¡Listo! Sacaste ${n} ${n === 1 ? 'producto' : 'productos'}`);
+  mostrarAviso(
+    `¡Listo! ${n} ${n === 1 ? 'producto pasó' : 'productos pasaron'} a En casa`,
+    'Deshacer',
+    () => datos.volverA(copia)
+  );
 });
 
 function confirmar(titulo, texto, textoSi = 'Sí') {
@@ -289,6 +348,98 @@ function confirmar(titulo, texto, textoSi = 'Sí') {
     dialogo.addEventListener('close', () => resolver(dialogo.returnValue === 'si'), { once: true });
   });
 }
+
+// ---------- En casa (inventario) ----------
+
+const campoCasa = $('#campo-casa');
+
+$('#form-casa').addEventListener('submit', (evento) => {
+  evento.preventDefault();
+  if (!campoCasa.value.trim()) return;
+  const r = datos.agregarAInventario(campoCasa.value);
+  campoCasa.value = '';
+  campoCasa.focus();
+  if (r?.resultado === 'repetido') mostrarAviso(`${r.item.nombre} ya estaba en En casa`);
+  else if (r) mostrarAviso(`${r.item.nombre} → ${r.item.lugar}`);
+});
+
+casaEl.addEventListener('click', (evento) => {
+  const fila = evento.target.closest('.fila');
+  if (!fila) return;
+  if (fila.dataset.ignorarClick) {
+    delete fila.dataset.ignorarClick;
+    return;
+  }
+  const id = fila.dataset.id;
+  if (evento.target.closest('.se-termino')) return seTerminoConDeshacer(id);
+  if (evento.target.closest('.casa-abrir')) abrirEditorCasa(id);
+});
+
+// "Se terminó": sale de En casa y vuelve a la lista de compras.
+function seTerminoConDeshacer(id) {
+  const copia = datos.copiaDelEstado();
+  const r = datos.seTermino(id);
+  if (!r) return;
+  const texto =
+    r.resultado === 'repetido'
+      ? `${r.item.nombre} ya estaba en la lista`
+      : `${r.item.nombre} pasó a la lista`;
+  mostrarAviso(texto, 'Deshacer', () => datos.volverA(copia));
+}
+
+// Sacar sin agregar a la lista (se venció, se tiró, etc.).
+function sacarDeCasaConDeshacer(id) {
+  const copia = datos.copiaDelEstado();
+  const item = datos.sacarDeInventario(id);
+  if (!item) return;
+  mostrarAviso(`Sacaste ${item.nombre} de En casa`, 'Deshacer', () => datos.volverA(copia));
+}
+
+const dialogoCasa = $('#dialogo-casa');
+let editandoCasaId = null;
+let lugarElegido = null;
+
+function abrirEditorCasa(id) {
+  const item = datos.obtenerEstado().inventario.find((i) => i.id === id);
+  if (!item) return;
+  editandoCasaId = id;
+  lugarElegido = item.lugar;
+  $('#casa-nombre').value = item.nombre;
+  $('#casa-cantidad').value = item.cantidad;
+  dibujarChipsLugar();
+  dialogoCasa.showModal();
+}
+
+function dibujarChipsLugar() {
+  $('#casa-lugares').innerHTML = datos.LUGARES.map(
+    (l) =>
+      `<button type="button" class="chip" data-lugar="${l}" aria-pressed="${l === lugarElegido}">${l}</button>`
+  ).join('');
+}
+
+$('#casa-lugares').addEventListener('click', (evento) => {
+  const chip = evento.target.closest('.chip');
+  if (!chip) return;
+  lugarElegido = chip.dataset.lugar;
+  dibujarChipsLugar();
+});
+
+$('#form-editar-casa').addEventListener('submit', (evento) => {
+  evento.preventDefault();
+  datos.editarInventario(editandoCasaId, {
+    nombre: $('#casa-nombre').value,
+    cantidad: $('#casa-cantidad').value,
+    lugar: lugarElegido,
+  });
+  dialogoCasa.close();
+});
+
+$('#casa-cancelar').addEventListener('click', () => dialogoCasa.close());
+
+$('#casa-sacar').addEventListener('click', () => {
+  dialogoCasa.close();
+  sacarDeCasaConDeshacer(editandoCasaId);
+});
 
 // ---------- Frecuentes ----------
 
@@ -317,6 +468,7 @@ for (const pestana of document.querySelectorAll('.pestana')) {
 
 function mostrarVista(nombre) {
   $('#vista-lista').hidden = nombre !== 'lista';
+  $('#vista-casa').hidden = nombre !== 'casa';
   $('#vista-frecuentes').hidden = nombre !== 'frecuentes';
   for (const p of document.querySelectorAll('.pestana')) {
     const activa = p.dataset.vista === nombre;

@@ -5,7 +5,7 @@
 // busca la versión nueva en internet para la próxima vez que abras la app.
 // Si cambiás la lista de archivos, subí el número de VERSION.
 
-const VERSION = 'despensa-v1';
+const VERSION = 'despensa-v2'; // v2: Etapa 2 (En casa)
 
 const ARCHIVOS = [
   './',
