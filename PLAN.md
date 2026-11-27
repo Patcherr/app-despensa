@@ -93,5 +93,7 @@ Para dar la etapa por terminada: se instala en el iPhone, funciona en modo avió
 - **Etapa 3: programada, probada en la compu y publicada (27/11).**
   - Hecho: botón de micrófono en Lista y En casa que abre el teclado para usar el dictado del iPhone; intérprete de frases (`js/voz.js`) para agregar, "se terminó", "compré/ya tengo", tachar y borrar, con varias acciones en una frase, cantidades dichas con palabras y vista previa antes de aplicar; Deshacer.
   - Probado: `pruebas/voz.html` con 32 frases (todas bien) y el flujo completo en Chrome con la vista de celular.
-  - Pendiente: probar el dictado real en el iPhone. Web Speech API e IA quedan para evaluar después, como dice el plan.
-- Etapa 4: pendiente.
+  - Probado en el iPhone: entiende todo (27/11). Web Speech API e IA quedan para evaluar después, como dice el plan.
+- **Proyecto cerrado el 27/11/2026 con las Etapas 1 a 3 publicadas.**
+- **Etapa 4: pausada, sin publicar.** La lectura del ticket con IA usa la API de Anthropic, que se paga por uso, y se prefirió cargar las compras a mano. El código completo (función de Vercel, revisión, diccionario de abreviaturas, guardado con precios) quedó en la rama `etapa-4-ticket`, probado con un servidor simulado. Alternativa gratis si se retoma: copiar el texto del ticket con el "Texto en vivo" del iPhone y pegarlo en la app.
+- Etapa 5: no empezada (dependía de cargar los tickets con precios).
