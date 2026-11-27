@@ -5,7 +5,7 @@
 // busca la versión nueva en internet para la próxima vez que abras la app.
 // Si cambiás la lista de archivos, subí el número de VERSION.
 
-const VERSION = 'despensa-v3'; // v3: Etapa 3 (voz)
+const VERSION = 'despensa-v4'; // v4: Etapa 3 (voz) + bajar siempre la versión fresca
 
 const ARCHIVOS = [
   './',
@@ -21,8 +21,16 @@ const ARCHIVOS = [
   './icons/icon-512.png',
 ];
 
+// GitHub Pages le dice al navegador que guarde cada archivo 10 minutos. Por eso al
+// instalar pedimos todo con cache: 'reload' (saltear esa copia), y en cada apertura con
+// cache: 'no-cache' (preguntar al servidor si cambió; si no cambió, no se baja de nuevo).
+// Sin esto, una versión nueva podía guardarse con archivos viejos mezclados.
 self.addEventListener('install', (evento) => {
-  evento.waitUntil(caches.open(VERSION).then((cache) => cache.addAll(ARCHIVOS)));
+  evento.waitUntil(
+    caches
+      .open(VERSION)
+      .then((cache) => cache.addAll(ARCHIVOS.map((url) => new Request(url, { cache: 'reload' }))))
+  );
   self.skipWaiting();
 });
 
@@ -43,7 +51,9 @@ self.addEventListener('fetch', (evento) => {
   evento.respondWith(
     caches.open(VERSION).then(async (cache) => {
       const guardado = await cache.match(request, { ignoreSearch: true });
-      const deInternet = fetch(request)
+      // Se pide por URL (no con el request original) porque los de navegación
+      // no aceptan opciones extra.
+      const deInternet = fetch(request.url, { cache: 'no-cache' })
         .then((respuesta) => {
           if (respuesta.ok) cache.put(request, respuesta.clone());
           return respuesta;
