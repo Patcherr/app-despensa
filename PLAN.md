@@ -76,11 +76,12 @@ Para dar la etapa por terminada: se instala en el iPhone, funciona en modo avió
 
 ## Estado
 
-Última actualización: 26/11/2026.
+Última actualización: 27/11/2026. Publicada en <https://patcherr.github.io/app-despensa/>.
 
 - **Etapa 1: programada y probada en la compu.**
   - Hecho: agregar rápido con Enter, tachar sin mover, categorías automáticas que recuerdan lo que moviste a mano, "Terminé la compra" con confirmación, frecuentes con sugerencias al escribir, borrar deslizando (con "Deshacer") o desde el editor, editar nombre, cantidad y categoría, cantidad opcional ("2 leches", "1 kg de papas", "yerba x2") y "Destachar todo".
   - Hecho: PWA con manifest, íconos, service worker y funcionamiento sin internet; los datos quedan guardados en el teléfono (localStorage).
   - Probado en Chrome con la vista de celular: agregar, tachar, editar, categoría recordada, terminar compra, sugerencias, frecuentes, deslizar para borrar con deshacer, datos al recargar y funcionamiento sin servidor.
-  - Pendiente: subir el repo a GitHub y publicarlo en GitHub Pages; instalarlo en el iPhone y probarlo ahí (modo avión, cerrar y volver a abrir).
+  - Hecho: subida a GitHub y publicada en GitHub Pages.
+  - Pendiente: instalarla en el iPhone y probarlo ahí (modo avión, cerrar y volver a abrir).
 - Etapa 2: pendiente.
