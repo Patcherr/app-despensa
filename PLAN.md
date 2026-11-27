@@ -85,9 +85,9 @@ Para dar la etapa por terminada: se instala en el iPhone, funciona en modo avió
   - Hecho: subida a GitHub y publicada en GitHub Pages.
   - Hecho: instalada en el iPhone (27/11).
   - Pendiente: confirmar en el iPhone el modo avión y que los datos sigan al cerrar y volver a abrir.
-- **Etapa 2: programada y probada en la compu, en la rama `etapa-2-inventario` (todavía no publicada).**
+- **Etapa 2: programada, probada en la compu y publicada (27/11).**
   - Hecho: pestaña "En casa" con Heladera, Freezer y Alacena; "Terminé la compra" pasa lo tachado al inventario; "Se terminó" lo devuelve a la lista; lugar automático por categoría que recuerda lo que moviste a mano; agregar a mano lo que ya tenés; sacar deslizando sin pasar a la lista; "Deshacer" en todo; mismo catálogo en las tres vistas (Frecuentes muestra "en casa").
   - Arreglado: "Yerba" y "Yerbas" contaban como productos distintos; ahora se comparan en singular y los datos viejos se convierten solos.
   - Probado en Chrome con los datos de la Etapa 1: la lista vieja se conserva al actualizar.
-  - Pendiente: pasar la rama a `main` (publicar), abrir la app dos veces en el iPhone y probarla en una compra real.
+  - Pendiente: abrir la app dos veces en el iPhone y probarla en una compra real.
 - Etapa 3: pendiente.
