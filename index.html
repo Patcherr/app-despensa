@@ -91,6 +91,10 @@
           </button>
           <button type="submit" class="boton-agregar" aria-label="Agregar a En casa">+</button>
         </form>
+        <button type="button" id="btn-ticket" class="boton secundario boton-ticket">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8a2 2 0 0 1 2-2h2l1.5-2h5L16 6h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8Z"/><circle cx="12" cy="13" r="3.5"/></svg>
+          Cargar ticket
+        </button>
       </header>
 
       <section id="lista-casa" class="lista" aria-label="Lo que tenés, por lugar"></section>
@@ -203,6 +207,82 @@
         <div class="hoja-botones">
           <button type="button" id="voz-cancelar" class="boton secundario">Cancelar</button>
           <button type="submit" id="voz-listo" class="boton primario" disabled>Listo</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- ===== Cargar ticket (Etapa 4): fotos → leyendo → revisión ===== -->
+    <dialog id="dialogo-ticket" class="hoja hoja-alta">
+      <!-- Paso 1: fotos -->
+      <section id="ticket-paso-fotos">
+        <div class="hoja-titulo">
+          <h2>Cargar ticket</h2>
+          <button type="button" id="ticket-ajustes" class="boton-icono" aria-label="Ajustes del servidor">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>
+          </button>
+        </div>
+        <p class="ayuda-hoja">
+          Sacale foto al ticket con buena luz y bien derecho. Si es largo, sacá
+          <b>varias fotos por partes</b>, de arriba hacia abajo (hasta 4).
+        </p>
+        <div id="ticket-fotos" class="fotos"></div>
+        <label class="boton secundario boton-archivo">
+          <!-- "oculto" y no "hidden": algunos Safari no abren un input con display:none -->
+          <input id="ticket-archivo" type="file" accept="image/*" multiple class="oculto" />
+          + Agregar foto
+        </label>
+        <p id="ticket-aviso-fotos" class="aviso-error" hidden></p>
+        <div class="hoja-botones">
+          <button type="button" class="boton secundario" data-cerrar-ticket>Cancelar</button>
+          <button type="button" id="ticket-leer" class="boton primario" disabled>Leer ticket</button>
+        </div>
+      </section>
+
+      <!-- Paso 2: leyendo -->
+      <section id="ticket-paso-leyendo" class="leyendo" hidden>
+        <div class="ruedita" aria-hidden="true"></div>
+        <p class="leyendo-titulo">Leyendo el ticket…</p>
+        <p>Puede tardar hasta un minuto.</p>
+        <button type="button" id="ticket-cancelar-lectura" class="boton secundario">Cancelar</button>
+      </section>
+
+      <!-- Paso 3: revisión -->
+      <section id="ticket-paso-revision" hidden>
+        <h2>Revisá el ticket</h2>
+        <p id="ticket-resumen" class="ayuda-hoja"></p>
+        <p class="ayuda-hoja">
+          Lo marcado en <span class="marca-dudoso">amarillo</span> conviene revisarlo.
+          Corregí el nombre si hace falta: la app <b>recuerda</b> cómo se llama cada abreviatura.
+        </p>
+        <ul id="ticket-items" class="ticket-items"></ul>
+        <p id="ticket-cuadre" class="ayuda-hoja"></p>
+        <div class="hoja-botones">
+          <button type="button" class="boton secundario" data-cerrar-ticket>Cancelar</button>
+          <button type="button" id="ticket-guardar" class="boton primario">Guardar</button>
+        </div>
+      </section>
+    </dialog>
+
+    <!-- ===== Ajustes del servidor del ticket ===== -->
+    <dialog id="dialogo-ajustes" class="hoja">
+      <form method="dialog" id="form-ajustes">
+        <h2>Servidor para leer tickets</h2>
+        <p class="ayuda-hoja">
+          Los datos que pusiste al configurar Vercel (están en la nota
+          <i>Etapa 4 — Ticket</i> del vault). Se guardan solo en este teléfono.
+        </p>
+        <label class="campo">
+          <span>Dirección del servidor</span>
+          <input id="ajustes-servidor" type="url" inputmode="url" autocomplete="off"
+                 autocapitalize="off" spellcheck="false" placeholder="https://app-despensa.vercel.app" />
+        </label>
+        <label class="campo">
+          <span>Clave de acceso</span>
+          <input id="ajustes-clave" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" />
+        </label>
+        <div class="hoja-botones">
+          <button type="button" id="ajustes-cancelar" class="boton secundario">Cancelar</button>
+          <button type="submit" class="boton primario">Guardar</button>
         </div>
       </form>
     </dialog>

@@ -1,0 +1,12 @@
+{
+  "name": "app-despensa",
+  "private": true,
+  "description": "PWA de lista de compras. Este package.json es solo para la función del servidor en Vercel (api/ticket.js).",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "latest"
+  }
+}

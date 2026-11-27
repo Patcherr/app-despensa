@@ -5,7 +5,7 @@
 // busca la versión nueva en internet para la próxima vez que abras la app.
 // Si cambiás la lista de archivos, subí el número de VERSION.
 
-const VERSION = 'despensa-v4'; // v4: Etapa 3 (voz) + bajar siempre la versión fresca
+const VERSION = 'despensa-v5'; // v5: Etapa 4 (ticket con foto)
 
 const ARCHIVOS = [
   './',
@@ -15,6 +15,7 @@ const ARCHIVOS = [
   './js/datos.js',
   './js/categorias.js',
   './js/voz.js',
+  './js/ticket.js',
   './manifest.webmanifest',
   './icons/icon-180.png',
   './icons/icon-192.png',

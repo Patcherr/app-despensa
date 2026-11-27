@@ -165,6 +165,281 @@ h1 {
   stroke-linecap: round;
 }
 
+/* ===== Cargar ticket (Etapa 4) ===== */
+:root {
+  --dudoso: #fff3c4;
+  --dudoso-borde: #e8c547;
+  --dudoso-texto: #7a5b00;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --dudoso: #3d3415;
+    --dudoso-borde: #8a7224;
+    --dudoso-texto: #f0d77a;
+  }
+}
+
+.boton-ticket {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: 8px;
+  color: var(--acento);
+}
+
+.boton-ticket svg,
+.boton-icono svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.hoja-alta {
+  max-height: 92dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.hoja-titulo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.boton-icono {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--texto-suave);
+}
+
+.hoja .ayuda-hoja {
+  margin: 0 0 12px;
+  font-size: 15px;
+}
+
+.fotos {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.fotos:empty {
+  display: none;
+}
+
+.foto {
+  position: relative;
+  margin: 0;
+  aspect-ratio: 3 / 4;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--fondo);
+}
+
+.foto img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.foto figcaption {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  min-width: 22px;
+  padding: 0 6px;
+  border-radius: 99px;
+  background: rgb(0 0 0 / 0.6);
+  color: #fff;
+  font-size: 13px;
+  text-align: center;
+}
+
+.foto-quitar {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.6);
+  color: #fff;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.boton-archivo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  color: var(--acento);
+  cursor: pointer;
+}
+
+.hoja .aviso-error {
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--peligro) 14%, transparent);
+  color: var(--peligro);
+  font-size: 15px;
+}
+
+.leyendo {
+  padding: 28px 0 8px;
+  text-align: center;
+}
+
+.leyendo-titulo {
+  color: var(--texto) !important;
+  font-size: 19px;
+  font-weight: 600;
+}
+
+.ruedita {
+  width: 44px;
+  height: 44px;
+  margin: 0 auto 16px;
+  border: 4px solid var(--acento-suave);
+  border-top-color: var(--acento);
+  border-radius: 50%;
+  animation: girar 0.9s linear infinite;
+}
+
+@keyframes girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.marca-dudoso {
+  padding: 0 6px;
+  border-radius: 6px;
+  background: var(--dudoso);
+  color: var(--dudoso-texto);
+}
+
+.ticket-items {
+  list-style: none;
+  margin: 0 0 10px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ticket-item {
+  display: flex;
+  gap: 10px;
+  padding: 10px 12px 10px 6px;
+  border: 1.5px solid var(--borde);
+  border-radius: 12px;
+}
+
+.ticket-item.dudoso {
+  background: var(--dudoso);
+  border-color: var(--dudoso-borde);
+}
+
+.ticket-item.excluido {
+  opacity: 0.45;
+}
+
+.ticket-incluir {
+  display: grid;
+  place-items: start center;
+  padding-top: 10px;
+  width: 36px;
+}
+
+.ticket-incluir input {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--acento);
+}
+
+.ticket-datos {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ticket-producto,
+.ticket-numeros input {
+  height: 42px;
+  padding: 0 10px;
+  border: 1.5px solid var(--borde);
+  border-radius: 10px;
+  background: var(--superficie);
+  font-size: 17px;
+  outline: none;
+}
+
+.ticket-producto:focus,
+.ticket-numeros input:focus {
+  border-color: var(--acento);
+}
+
+.ticket-original,
+.ticket-motivo {
+  color: var(--texto-suave);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.ticket-item.dudoso .ticket-motivo {
+  color: var(--dudoso-texto);
+  font-weight: 600;
+}
+
+.ticket-numeros {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--texto-suave);
+}
+
+.ticket-numeros label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ticket-numeros label:first-child input {
+  width: 64px;
+}
+
+.ticket-numeros label:last-child {
+  margin-left: auto;
+}
+
+.ticket-numeros label:last-child input {
+  width: 104px;
+  text-align: right;
+}
+
+.hoja #ticket-cuadre.no-cuadra {
+  color: var(--peligro);
+  font-weight: 600;
+}
+
 /* ===== Ventana para dictar ===== */
 .hoja .voz-ayuda {
   font-size: 15px;

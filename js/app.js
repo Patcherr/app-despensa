@@ -3,6 +3,7 @@
 import { CATEGORIAS, normalizar } from './categorias.js';
 import * as datos from './datos.js';
 import * as voz from './voz.js';
+import * as tk from './ticket.js';
 
 const $ = (selector) => document.querySelector(selector);
 
@@ -306,8 +307,8 @@ $('#editar-borrar').addEventListener('click', () => {
   borrarConDeshacer(editandoId);
 });
 
-// Tocar afuera de la hoja la cierra.
-for (const dialogo of document.querySelectorAll('dialog')) {
+// Tocar afuera de la hoja la cierra (salvo la del ticket: ahí se perdería la revisión).
+for (const dialogo of document.querySelectorAll('dialog:not(#dialogo-ticket)')) {
   dialogo.addEventListener('click', (evento) => {
     if (evento.target === dialogo) dialogo.close('no');
   });
@@ -505,6 +506,249 @@ $('#form-voz').addEventListener('submit', (evento) => {
 
 $('#voz-cancelar').addEventListener('click', () => dialogoVoz.close());
 
+// ---------- Cargar ticket (Etapa 4) ----------
+
+const dialogoTicket = $('#dialogo-ticket');
+const dialogoAjustes = $('#dialogo-ajustes');
+let fotosTicket = []; // [{ tipo, datos, vista, bytes }]
+let ticketLeido = null; // lo que devolvió el servidor, ya con el diccionario aplicado
+let lectura = null; // AbortController de la lectura en curso
+let abrirTicketDespuesDeAjustes = false;
+
+function mostrarPasoTicket(paso) {
+  for (const p of ['fotos', 'leyendo', 'revision']) {
+    $(`#ticket-paso-${p}`).hidden = p !== paso;
+  }
+  dialogoTicket.scrollTop = 0;
+}
+
+$('#btn-ticket').addEventListener('click', () => {
+  if (!tk.estaConfigurado()) {
+    abrirTicketDespuesDeAjustes = true;
+    return abrirAjustes();
+  }
+  abrirTicket();
+});
+
+function abrirTicket() {
+  fotosTicket = [];
+  ticketLeido = null;
+  dibujarFotos();
+  mostrarPasoTicket('fotos');
+  dialogoTicket.showModal();
+}
+
+function cerrarTicket() {
+  lectura?.abort();
+  dialogoTicket.close();
+}
+
+for (const boton of document.querySelectorAll('[data-cerrar-ticket]')) {
+  boton.addEventListener('click', cerrarTicket);
+}
+
+// Si la hoja se cierra de cualquier forma (por ejemplo, con Escape), se corta la lectura.
+dialogoTicket.addEventListener('close', () => lectura?.abort());
+
+// Paso 1: fotos
+function dibujarFotos() {
+  $('#ticket-fotos').innerHTML = fotosTicket
+    .map(
+      (f, i) => `
+      <figure class="foto">
+        <img src="${f.vista}" alt="Foto ${i + 1} del ticket" />
+        <figcaption>${i + 1}</figcaption>
+        <button type="button" class="foto-quitar" data-indice="${i}" aria-label="Quitar foto ${i + 1}">×</button>
+      </figure>`
+    )
+    .join('');
+  $('#ticket-leer').disabled = fotosTicket.length === 0;
+  const aviso = $('#ticket-aviso-fotos');
+  aviso.hidden = tk.entraEnUnPedido(fotosTicket);
+  aviso.textContent = 'Las fotos pesan demasiado juntas. Quitá alguna.';
+  if (!aviso.hidden) $('#ticket-leer').disabled = true;
+}
+
+$('#ticket-archivo').addEventListener('change', async (evento) => {
+  const archivos = [...evento.target.files];
+  evento.target.value = ''; // para poder elegir la misma foto de nuevo
+  for (const archivo of archivos) {
+    if (fotosTicket.length >= 4) {
+      mostrarAviso('Máximo 4 fotos por ticket');
+      break;
+    }
+    try {
+      fotosTicket.push(await tk.prepararFoto(archivo));
+    } catch {
+      mostrarAviso('No se pudo abrir una de las fotos');
+    }
+  }
+  dibujarFotos();
+});
+
+$('#ticket-fotos').addEventListener('click', (evento) => {
+  const boton = evento.target.closest('.foto-quitar');
+  if (!boton) return;
+  fotosTicket.splice(Number(boton.dataset.indice), 1);
+  dibujarFotos();
+});
+
+// Paso 2: leer
+$('#ticket-leer').addEventListener('click', async () => {
+  mostrarPasoTicket('leyendo');
+  lectura = new AbortController();
+  try {
+    ticketLeido = await tk.leerTicket(fotosTicket, { senal: lectura.signal });
+    if (!ticketLeido.esTicket || ticketLeido.items.length === 0) {
+      mostrarPasoTicket('fotos');
+      mostrarAvisoFotos('No encontré productos en las fotos. ¿Se ve bien el ticket?');
+      return;
+    }
+    dibujarRevision();
+    mostrarPasoTicket('revision');
+  } catch (e) {
+    if (e.name === 'AbortError') return mostrarPasoTicket('fotos');
+    mostrarPasoTicket('fotos');
+    mostrarAvisoFotos(e instanceof tk.ErrorTicket ? e.message : 'Algo falló al leer el ticket.');
+  } finally {
+    lectura = null;
+  }
+});
+
+$('#ticket-cancelar-lectura').addEventListener('click', () => lectura?.abort());
+
+function mostrarAvisoFotos(texto) {
+  const aviso = $('#ticket-aviso-fotos');
+  aviso.textContent = texto;
+  aviso.hidden = false;
+}
+
+// Paso 3: revisión
+// Números escritos a la argentina: "1.234,56" → 1234.56; también acepta "1234.56".
+function leerNumero(texto) {
+  const t = String(texto).trim().replace(/\$/g, '').replace(/\s/g, '');
+  if (!t) return 0;
+  const normal = t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : t;
+  const n = Number(normal);
+  return Number.isFinite(n) ? n : 0;
+}
+
+function numeroParaCampo(n) {
+  return (Number(n) || 0).toLocaleString('es-AR', { maximumFractionDigits: 3, useGrouping: false });
+}
+
+const UNIDADES_TICKET = { u: 'u.', kg: 'kg', g: 'g', l: 'l' };
+
+function dibujarRevision() {
+  const t = ticketLeido;
+  const partes = [t.comercio, t.fecha && t.fecha.split('-').reverse().join('/')].filter(Boolean);
+  const dudosos = t.items.filter((i) => i.dudoso).length;
+  $('#ticket-resumen').textContent =
+    `${partes.join(' · ') || 'Ticket'} — ${t.items.length} productos` +
+    (dudosos ? `, ${dudosos} para revisar` : '');
+
+  $('#ticket-items').innerHTML = t.items
+    .map(
+      (it, i) => `
+      <li class="ticket-item ${it.dudoso ? 'dudoso' : ''} ${it.incluir ? '' : 'excluido'}" data-indice="${i}">
+        <label class="ticket-incluir">
+          <input type="checkbox" data-campo="incluir" ${it.incluir ? 'checked' : ''} aria-label="Incluir ${escapar(it.producto)}" />
+        </label>
+        <div class="ticket-datos">
+          <input class="ticket-producto" data-campo="producto" value="${escapar(it.producto)}" aria-label="Producto" />
+          <small class="ticket-original">${escapar(it.textoTicket)}${it.reconocida ? ' · ya conocida' : ''}</small>
+          ${it.dudoso && it.motivo ? `<small class="ticket-motivo">⚠ ${escapar(it.motivo)}</small>` : ''}
+          <div class="ticket-numeros">
+            <label>Cant. <input data-campo="cantidad" inputmode="decimal" value="${numeroParaCampo(it.cantidad)}" /></label>
+            <span>${UNIDADES_TICKET[it.unidad] || it.unidad}</span>
+            <label>$ <input data-campo="precioTotal" inputmode="decimal" value="${numeroParaCampo(it.precioTotal)}" /></label>
+          </div>
+        </div>
+      </li>`
+    )
+    .join('');
+  actualizarCuadre();
+}
+
+// Cada cambio en la revisión se guarda en ticketLeido.
+$('#ticket-items').addEventListener('input', (evento) => {
+  const campo = evento.target.dataset.campo;
+  const li = evento.target.closest('.ticket-item');
+  if (!campo || !li) return;
+  const it = ticketLeido.items[Number(li.dataset.indice)];
+  if (campo === 'incluir') {
+    it.incluir = evento.target.checked;
+    li.classList.toggle('excluido', !it.incluir);
+  } else if (campo === 'producto') {
+    it.producto = evento.target.value;
+  } else {
+    it[campo] = leerNumero(evento.target.value);
+  }
+  actualizarCuadre();
+});
+
+// Muestra si la suma de lo incluido coincide con el total del ticket.
+function actualizarCuadre() {
+  const suma = ticketLeido.items.filter((i) => i.incluir).reduce((s, i) => s + i.precioTotal, 0);
+  const total = ticketLeido.total;
+  const el = $('#ticket-cuadre');
+  if (!total) {
+    el.textContent = `Suma de productos: ${tk.pesos(suma)}`;
+    el.classList.remove('no-cuadra');
+    return;
+  }
+  const diferencia = Math.abs(suma - total);
+  el.textContent =
+    `Suma de productos: ${tk.pesos(suma)} · Total del ticket: ${tk.pesos(total)}` +
+    (diferencia > 1 ? ` · difieren en ${tk.pesos(diferencia)}` : ' ✓');
+  el.classList.toggle('no-cuadra', diferencia > 1);
+}
+
+$('#ticket-guardar').addEventListener('click', () => {
+  const items = ticketLeido.items.filter((i) => i.incluir && i.producto.trim());
+  if (!items.length) return mostrarAviso('No hay productos para guardar');
+  const copia = datos.copiaDelEstado();
+  const n = datos.guardarTicket({
+    comercio: ticketLeido.comercio,
+    fecha: ticketLeido.fecha,
+    total: ticketLeido.total,
+    items,
+  });
+  dialogoTicket.close();
+  mostrarVista('casa');
+  mostrarAviso(
+    `Guardé ${n} ${n === 1 ? 'producto' : 'productos'} en En casa`,
+    'Deshacer',
+    () => datos.volverA(copia)
+  );
+});
+
+// Ajustes del servidor
+function abrirAjustes() {
+  const { servidor, clave } = tk.leerAjustes();
+  $('#ajustes-servidor').value = servidor;
+  $('#ajustes-clave').value = clave;
+  dialogoAjustes.showModal();
+}
+
+$('#ticket-ajustes').addEventListener('click', () => {
+  abrirTicketDespuesDeAjustes = false;
+  abrirAjustes();
+});
+
+$('#form-ajustes').addEventListener('submit', (evento) => {
+  evento.preventDefault();
+  tk.guardarAjustes({ servidor: $('#ajustes-servidor').value, clave: $('#ajustes-clave').value });
+  dialogoAjustes.close();
+  if (abrirTicketDespuesDeAjustes && tk.estaConfigurado()) abrirTicket();
+  abrirTicketDespuesDeAjustes = false;
+});
+
+$('#ajustes-cancelar').addEventListener('click', () => {
+  abrirTicketDespuesDeAjustes = false;
+  dialogoAjustes.close();
+});
+
 // ---------- Frecuentes ----------
 
 frecuentesEl.addEventListener('click', (evento) => {
@@ -577,4 +821,4 @@ if ('serviceWorker' in navigator) {
 }
 
 // Para poder probar desde la consola si hace falta.
-window.despensa = { datos, voz, normalizar };
+window.despensa = { datos, voz, tk, normalizar };

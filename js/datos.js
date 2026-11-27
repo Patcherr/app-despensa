@@ -14,11 +14,22 @@ const CLAVE = 'despensa-v1';
 //   inventario: [{ id, nombre, cantidad, lugar, desde }],                // "En casa" (Etapa 2)
 //   historial: { [clave]: { nombre, categoria, veces, ultima } },  // catálogo de productos
 //   categoriasElegidas: { [clave]: categoria },  // categorías que moviste a mano
-//   lugaresElegidos: { [clave]: lugar }          // lugares que moviste a mano
+//   lugaresElegidos: { [clave]: lugar },         // lugares que moviste a mano
+//   tickets: [{ id, fecha, comercio, total, cargado,                         // Etapa 4
+//               items: [{ producto, textoTicket, cantidad, unidad, precioUnitario, precioTotal }] }],
+//   abreviaturas: { [texto del ticket normalizado]: producto }               // Etapa 4
 // }
 // "clave" es claveProducto(nombre): sin tildes, minúsculas y en singular.
 function vacio() {
-  return { items: [], inventario: [], historial: {}, categoriasElegidas: {}, lugaresElegidos: {} };
+  return {
+    items: [],
+    inventario: [],
+    historial: {},
+    categoriasElegidas: {},
+    lugaresElegidos: {},
+    tickets: [],
+    abreviaturas: {},
+  };
 }
 
 let estado = cargar();
@@ -356,4 +367,74 @@ export function olvidarFrecuente(nombre) {
 export function estaEnLista(nombre) {
   const clave = claveProducto(nombre);
   return estado.items.some((i) => !i.tachado && claveProducto(i.nombre) === clave);
+}
+
+// ---------- Tickets (Etapa 4) ----------
+
+// Clave para el diccionario de abreviaturas: el texto del ticket sin tildes,
+// en minúscula y con los espacios normalizados ("LECHE  LS DESC 1L" = "leche ls desc 1l").
+export function claveAbreviatura(textoTicket) {
+  return normalizar(textoTicket || '');
+}
+
+// Nombres del catálogo, para que la IA use los mismos que usás vos.
+export function nombresDelCatalogo() {
+  return Object.values(estado.historial).map((h) => h.nombre);
+}
+
+export function abreviaturas() {
+  return estado.abreviaturas;
+}
+
+// Si ya confirmaste esta abreviatura antes, devuelve el producto; si no, null.
+export function productoPorAbreviatura(textoTicket) {
+  return estado.abreviaturas[claveAbreviatura(textoTicket)] || null;
+}
+
+// Cantidad para mostrar en En casa: "0,754 kg", "3", o "" si es 1 unidad.
+function cantidadParaMostrar(cantidad, unidad) {
+  if (!cantidad || cantidad <= 0) return '';
+  const numero = Number(cantidad.toFixed(3)).toLocaleString('es-AR');
+  if (unidad === 'u') return cantidad === 1 ? '' : numero;
+  return `${numero} ${unidad}`;
+}
+
+// Guarda un ticket ya revisado. Cada ítem:
+//  - pasa a En casa (si ya estaba, actualiza cantidad y fecha);
+//  - sale de la lista de compras si estaba (ya lo compraste);
+//  - se suma al catálogo si es nuevo;
+//  - su abreviatura queda en el diccionario para reconocerla sola la próxima vez.
+// El ticket entero se guarda con sus precios (para el historial de la Etapa 5).
+export function guardarTicket({ comercio, fecha, total, items }) {
+  const guardados = [];
+  for (const it of items) {
+    const nombre = capitalizar((it.producto || '').trim());
+    if (!nombre) continue;
+    const clave = claveProducto(nombre);
+    const categoria = categoriaPara(nombre);
+
+    meterEnInventario(nombre, cantidadParaMostrar(it.cantidad, it.unidad), categoria);
+    estado.items = estado.items.filter((i) => claveProducto(i.nombre) !== clave);
+    if (!estado.historial[clave]) anotarEnHistorial(nombre, categoria);
+    if (it.textoTicket) estado.abreviaturas[claveAbreviatura(it.textoTicket)] = nombre;
+
+    guardados.push({
+      producto: nombre,
+      textoTicket: it.textoTicket || '',
+      cantidad: Number(it.cantidad) || 0,
+      unidad: it.unidad || 'u',
+      precioUnitario: Number(it.precioUnitario) || 0,
+      precioTotal: Number(it.precioTotal) || 0,
+    });
+  }
+  estado.tickets.push({
+    id: nuevoId(),
+    fecha: fecha || new Date().toISOString().slice(0, 10),
+    comercio: comercio || '',
+    total: Number(total) || 0,
+    cargado: Date.now(),
+    items: guardados,
+  });
+  guardar();
+  return guardados.length;
 }

@@ -93,5 +93,9 @@ Para dar la etapa por terminada: se instala en el iPhone, funciona en modo avió
 - **Etapa 3: programada, probada en la compu y publicada (27/11).**
   - Hecho: botón de micrófono en Lista y En casa que abre el teclado para usar el dictado del iPhone; intérprete de frases (`js/voz.js`) para agregar, "se terminó", "compré/ya tengo", tachar y borrar, con varias acciones en una frase, cantidades dichas con palabras y vista previa antes de aplicar; Deshacer.
   - Probado: `pruebas/voz.html` con 32 frases (todas bien) y el flujo completo en Chrome con la vista de celular.
-  - Pendiente: probar el dictado real en el iPhone. Web Speech API e IA quedan para evaluar después, como dice el plan.
-- Etapa 4: pendiente.
+  - Probado en el iPhone: entiende todo (27/11). Web Speech API e IA quedan para evaluar después, como dice el plan.
+- **Etapa 4: programada y probada con un servidor simulado, en la rama `etapa-4-ticket` (todavía no publicada).**
+  - Hecho: servidor mínimo en Vercel (`api/ticket.js`) con la API key fuera de la app, clave de acceso propia y CORS; lectura con Claude Opus 5.5 en un esquema JSON fijo; en la app, "Cargar ticket" en En casa con hasta 4 fotos achicadas, pantalla de revisión con lo dudoso en amarillo y control de la suma contra el total; al guardar va a En casa, sale de la lista, entra al catálogo y al diccionario de abreviaturas (la próxima vez sale "ya conocida"); el ticket queda guardado con precios para la Etapa 5.
+  - QR: el de la factura electrónica de AFIP trae datos del comprobante y el total, no los productos. Falta confirmarlo con un ticket real.
+  - Pendiente: crear la API key en Anthropic y el proyecto en Vercel (pasos en la nota "Etapa 4 — Ticket" del vault), publicar y probar con un ticket real.
+- Etapa 5: pendiente.
