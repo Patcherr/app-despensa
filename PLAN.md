@@ -90,4 +90,8 @@ Para dar la etapa por terminada: se instala en el iPhone, funciona en modo avió
   - Arreglado: "Yerba" y "Yerbas" contaban como productos distintos; ahora se comparan en singular y los datos viejos se convierten solos.
   - Probado en Chrome con los datos de la Etapa 1: la lista vieja se conserva al actualizar.
   - Pendiente: abrir la app dos veces en el iPhone y probarla en una compra real.
-- Etapa 3: pendiente.
+- **Etapa 3: programada y probada en la compu, en la rama `etapa-3-voz` (todavía no publicada).**
+  - Hecho: botón de micrófono en Lista y En casa que abre el teclado para usar el dictado del iPhone; intérprete de frases (`js/voz.js`) para agregar, "se terminó", "compré/ya tengo", tachar y borrar, con varias acciones en una frase, cantidades dichas con palabras y vista previa antes de aplicar; Deshacer.
+  - Probado: `pruebas/voz.html` con 32 frases (todas bien) y el flujo completo en Chrome con la vista de celular.
+  - Pendiente: publicar y probar el dictado real en el iPhone. Web Speech API e IA quedan para evaluar después, como dice el plan.
+- Etapa 4: pendiente.

@@ -44,6 +44,9 @@
             autocorrect="on"
             spellcheck="false"
           />
+          <button type="button" class="boton-voz" data-contexto="lista" aria-label="Dictar">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+          </button>
           <button type="submit" class="boton-agregar" aria-label="Agregar">+</button>
         </form>
         <ul id="sugerencias" class="sugerencias" role="listbox" hidden></ul>
@@ -83,6 +86,9 @@
             autocapitalize="sentences"
             spellcheck="false"
           />
+          <button type="button" class="boton-voz" data-contexto="casa" aria-label="Dictar">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+          </button>
           <button type="submit" class="boton-agregar" aria-label="Agregar a En casa">+</button>
         </form>
       </header>
@@ -171,6 +177,32 @@
           <button type="button" id="casa-sacar" class="boton peligro">Sacar</button>
           <button type="button" id="casa-cancelar" class="boton secundario">Cancelar</button>
           <button type="submit" class="boton primario" autofocus>Guardar</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- ===== Ventana para dictar (Etapa 3) ===== -->
+    <dialog id="dialogo-voz" class="hoja">
+      <form method="dialog" id="form-voz">
+        <h2>Decime qué pasó</h2>
+        <p class="voz-ayuda">
+          Tocá el <b>micrófono del teclado</b> y hablá. Por ejemplo:
+          <i>"agregá leche y fideos"</i>, <i>"se terminó la yerba"</i>,
+          <i>"compré dos paquetes de arroz"</i>, <i>"tachá el pan"</i>.
+        </p>
+        <label for="voz-texto" class="oculto">Lo que dictaste</label>
+        <textarea
+          id="voz-texto"
+          rows="3"
+          enterkeyhint="done"
+          autocapitalize="sentences"
+          autocorrect="on"
+          placeholder="Hablá o escribí acá…"
+        ></textarea>
+        <div id="voz-vista" class="voz-vista" aria-live="polite"></div>
+        <div class="hoja-botones">
+          <button type="button" id="voz-cancelar" class="boton secundario">Cancelar</button>
+          <button type="submit" id="voz-listo" class="boton primario" disabled>Listo</button>
         </div>
       </form>
     </dialog>

@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="es-AR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pruebas del intérprete de voz</title>
+    <style>
+      body { font-family: system-ui, sans-serif; margin: 16px; line-height: 1.4; }
+      .ok { color: #2f7d4f; }
+      .mal { color: #b3412e; font-weight: 600; }
+      code { background: #0001; padding: 1px 4px; border-radius: 4px; }
+      li { margin-bottom: 6px; }
+    </style>
+  </head>
+  <body>
+    <h1>Pruebas del intérprete de voz</h1>
+    <p>Abrí esta página con el servidor local (<code>python -m http.server 5173</code> →
+      <code>/pruebas/voz.html</code>). No toca tus datos: solo prueba cómo se entiende cada frase.</p>
+    <p id="total"></p>
+    <ol id="resultados"></ol>
+
+    <script type="module">
+      import { interpretar } from '../js/voz.js';
+
+      // [frase, acción por defecto, resultado esperado]
+      // Resultado: "accion: producto, producto | accion: producto"
+      const CASOS = [
+        ['agregá leche y fideos', 'agregar', 'agregar: leche, fideos'],
+        ['Agregá leche, fideos y dos yerbas.', 'agregar', 'agregar: leche, fideos, 2 yerbas'],
+        ['leche y fideos', 'agregar', 'agregar: leche, fideos'],
+        ['se terminó la yerba', 'agregar', 'termino: yerba'],
+        ['Se acabó el café', 'agregar', 'termino: café'],
+        ['se terminaron los fideos y la manteca', 'agregar', 'termino: fideos, manteca'],
+        ['no hay más leche', 'agregar', 'termino: leche'],
+        ['nos quedamos sin papel higiénico', 'agregar', 'termino: papel higiénico'],
+        ['se terminó la yerba y anotá pan', 'agregar', 'termino: yerba | agregar: pan'],
+        ['se acabó el café, agregá pan, manteca y 2 leches', 'agregar', 'termino: café | agregar: pan, manteca, 2 leches'],
+        ['compré dos paquetes de arroz', 'agregar', 'tengo: 2 paquetes de arroz'],
+        ['ya tengo azúcar', 'agregar', 'tengo: azúcar'],
+        ['traje un kilo de papas y una lechuga', 'agregar', 'tengo: 1 kilo de papas, lechuga'],
+        ['medio kilo de queso', 'agregar', 'agregar: 1/2 kilo de queso'],
+        ['tachá el pan', 'agregar', 'tachar: pan'],
+        ['ya agarré la leche y los huevos', 'agregar', 'tachar: leche, huevos'],
+        ['sacá los fideos de la lista', 'agregar', 'borrar: fideos'],
+        ['borrá la lavandina', 'agregar', 'borrar: lavandina'],
+        ['olvidate de la coca', 'agregar', 'borrar: coca'],
+        ['necesito dulce de leche', 'agregar', 'agregar: dulce de leche'],
+        ['hay que comprar jabón en polvo', 'agregar', 'agregar: jabón en polvo'],
+        ['falta aceite por favor', 'agregar', 'agregar: aceite'],
+        ['arroz y lentejas', 'tengo', 'tengo: arroz, lentejas'],
+        ['hay tres latas de atún', 'agregar', 'tengo: 3 latas de atún'],
+        ['agregar lavandina', 'agregar', 'agregar: lavandina'],
+        ['comprar 6 huevos', 'agregar', 'agregar: 6 huevos'],
+        ['agregá una docena de huevos', 'agregar', 'agregar: 1 docena de huevos'],
+        ['agregá también pan', 'agregar', 'agregar: pan'],
+        ['no hay más azúcar', 'agregar', 'termino: azúcar'],
+        ['leche más galletitas', 'agregar', 'agregar: leche, galletitas'],
+        ['', 'agregar', ''],
+        ['agregá', 'agregar', ''],
+      ];
+
+      const formato = (plan) =>
+        plan.map((p) => `${p.accion}: ${p.textos.join(', ')}`).join(' | ');
+
+      let bien = 0;
+      const ol = document.getElementById('resultados');
+      for (const [frase, porDefecto, esperado] of CASOS) {
+        const obtenido = formato(interpretar(frase, porDefecto));
+        const ok = obtenido === esperado;
+        if (ok) bien++;
+        const li = document.createElement('li');
+        li.className = ok ? 'ok' : 'mal';
+        li.textContent = ok
+          ? `✓ "${frase}" → ${obtenido || '(nada)'}`
+          : `✗ "${frase}" → obtuve "${obtenido}", esperaba "${esperado}"`;
+        ol.append(li);
+      }
+      document.getElementById('total').textContent = `${bien} de ${CASOS.length} bien`;
+      window.resultado = { bien, total: CASOS.length };
+    </script>
+  </body>
+</html>

@@ -35,7 +35,9 @@ index.html              pantalla principal (lista, frecuentes, ventanas)
 css/estilos.css         estilos (claro y oscuro, mobile-first)
 js/app.js               interfaz: dibujar, tocar, deslizar, ventanas
 js/datos.js             guardado en el teléfono y lógica de la lista
-js/categorias.js        categorías y diccionario de palabras clave
+js/categorias.js        categorías, lugares y diccionario de palabras clave
+js/voz.js               intérprete de frases dictadas (Etapa 3)
+pruebas/voz.html        pruebas del intérprete (abrir con el servidor local)
 sw.js                   service worker (funciona sin internet)
 manifest.webmanifest    datos para instalarla como app
 icons/                  íconos (se regeneran con herramientas/generar-iconos.ps1)

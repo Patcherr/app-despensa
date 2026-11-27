@@ -88,9 +88,10 @@ function capitalizar(texto) {
 // Separa la cantidad del nombre: "2 leches" → { cantidad: "2", nombre: "Leches" },
 // "1 kg de papas" → { cantidad: "1 kg", nombre: "Papas" }, "yerba x2" → { "2", "Yerba" }.
 const UNIDADES =
-  'kg|kgs|kilo|kilos|g|gr|grs|gramos|l|lt|lts|litro|litros|ml|cc|u|un|unid|unidades|paq|paquete|paquetes|docena|docenas|maple|maples|botella|botellas|lata|latas|caja|cajas';
+  'kg|kgs|kilo|kilos|g|gr|grs|gramo|gramos|l|lt|lts|litro|litros|ml|cc|u|un|unid|unidad|unidades|paq|paquete|paquetes|docena|docenas|maple|maples|botella|botellas|lata|latas|caja|cajas|bolsa|bolsas|sachet|sachets|frasco|frascos';
+// Acepta enteros, decimales y fracciones: "2", "1,5", "1/2".
 const RE_CANTIDAD_ADELANTE = new RegExp(
-  `^(\\d+(?:[.,]\\d+)?(?:\\s*(?:${UNIDADES})\\b)?)\\s+(?:de\\s+)?(.+)$`,
+  `^(\\d+(?:[.,/]\\d+)?(?:\\s*(?:${UNIDADES})\\b)?)\\s+(?:de\\s+)?(.+)$`,
   'i'
 );
 const RE_CANTIDAD_ATRAS = /^(.+?)\s+x\s*(\d+(?:[.,]\d+)?)$/i;

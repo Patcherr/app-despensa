@@ -144,6 +144,80 @@ h1 {
   line-height: 1;
 }
 
+.boton-voz {
+  flex: none;
+  width: var(--alto-toque);
+  height: var(--alto-toque);
+  display: grid;
+  place-items: center;
+  border: 1.5px solid var(--borde);
+  border-radius: var(--radio);
+  background: var(--superficie);
+  color: var(--acento);
+}
+
+.boton-voz svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+/* ===== Ventana para dictar ===== */
+.hoja .voz-ayuda {
+  font-size: 15px;
+}
+
+.hoja .voz-ayuda i {
+  color: var(--texto);
+  font-style: normal;
+}
+
+#voz-texto {
+  width: 100%;
+  min-height: 96px;
+  padding: 12px 14px;
+  border: 1.5px solid var(--borde);
+  border-radius: 12px;
+  background: var(--fondo);
+  color: var(--texto);
+  font: inherit;
+  font-size: 18px;
+  resize: none;
+  outline: none;
+}
+
+#voz-texto:focus {
+  border-color: var(--acento);
+}
+
+.voz-vista {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 24px;
+  margin: 10px 0 6px;
+  font-size: 15px;
+}
+
+.voz-grupo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  align-items: baseline;
+}
+
+.voz-accion {
+  padding: 2px 9px;
+  border-radius: 99px;
+  background: var(--acento-suave);
+  color: var(--acento);
+  font-size: 13px;
+  font-weight: 700;
+}
+
 .sugerencias {
   list-style: none;
   margin: 8px 0 0;

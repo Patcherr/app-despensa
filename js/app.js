@@ -2,6 +2,7 @@
 
 import { CATEGORIAS, normalizar } from './categorias.js';
 import * as datos from './datos.js';
+import * as voz from './voz.js';
 
 const $ = (selector) => document.querySelector(selector);
 
@@ -441,6 +442,69 @@ $('#casa-sacar').addEventListener('click', () => {
   sacarDeCasaConDeshacer(editandoCasaId);
 });
 
+// ---------- Voz (Etapa 3) ----------
+// El botón del micrófono abre una ventana con un campo de texto ya enfocado, así
+// aparece el teclado del iPhone y se puede tocar su micrófono para dictar.
+// Mientras dictás, abajo se ve qué entendió la app; con "Listo" lo aplica.
+
+const dialogoVoz = $('#dialogo-voz');
+const textoVoz = $('#voz-texto');
+let contextoVoz = 'lista';
+
+for (const boton of document.querySelectorAll('.boton-voz')) {
+  boton.addEventListener('click', () => {
+    contextoVoz = boton.dataset.contexto;
+    textoVoz.value = '';
+    mostrarVistaVoz();
+    dialogoVoz.showModal();
+    textoVoz.focus(); // dentro del toque, para que el iPhone abra el teclado
+  });
+}
+
+// En la Lista, una frase sin verbo ("leche y fideos") se agrega a la lista;
+// en En casa, se toma como algo que ya tenés.
+function accionPorDefecto() {
+  return contextoVoz === 'casa' ? 'tengo' : 'agregar';
+}
+
+function mostrarVistaVoz() {
+  const plan = voz.interpretar(textoVoz.value, accionPorDefecto());
+  $('#voz-listo').disabled = plan.length === 0;
+  $('#voz-vista').innerHTML = voz
+    .describir(plan)
+    .map(
+      (p) =>
+        `<div class="voz-grupo"><span class="voz-accion">${p.etiqueta}</span>` +
+        `<span>${p.productos.map(escapar).join(', ')}</span></div>`
+    )
+    .join('');
+}
+
+textoVoz.addEventListener('input', mostrarVistaVoz);
+
+// "Listo" del teclado (Enter) aplica en vez de hacer un salto de línea.
+textoVoz.addEventListener('keydown', (evento) => {
+  if (evento.key === 'Enter') {
+    evento.preventDefault();
+    $('#form-voz').requestSubmit();
+  }
+});
+
+$('#form-voz').addEventListener('submit', (evento) => {
+  evento.preventDefault();
+  const plan = voz.interpretar(textoVoz.value, accionPorDefecto());
+  if (!plan.length) return;
+  const copia = datos.copiaDelEstado();
+  const resumen = voz.ejecutar(plan, contextoVoz);
+  dialogoVoz.close();
+  textoVoz.blur();
+  if (!resumen.length) return;
+  const texto = resumen.map((r) => (r.ok ? r.texto : `⚠ ${r.texto}`)).join(' · ');
+  mostrarAviso(texto.charAt(0).toUpperCase() + texto.slice(1), 'Deshacer', () => datos.volverA(copia));
+});
+
+$('#voz-cancelar').addEventListener('click', () => dialogoVoz.close());
+
 // ---------- Frecuentes ----------
 
 frecuentesEl.addEventListener('click', (evento) => {
@@ -513,4 +577,4 @@ if ('serviceWorker' in navigator) {
 }
 
 // Para poder probar desde la consola si hace falta.
-window.despensa = { datos, normalizar };
+window.despensa = { datos, voz, normalizar };
