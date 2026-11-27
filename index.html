@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="es-AR">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>Despensa</title>
+    <meta name="description" content="Lista de compras para el súper." />
+    <meta name="theme-color" content="#f6f3ec" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#161a17" media="(prefers-color-scheme: dark)" />
+
+    <!-- Para que se instale en el iPhone como app -->
+    <link rel="manifest" href="manifest.webmanifest" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Despensa" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <link rel="apple-touch-icon" href="icons/icon-180.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+
+    <link rel="stylesheet" href="css/estilos.css" />
+    <script type="module" src="js/app.js"></script>
+  </head>
+  <body>
+    <!-- ===== Vista: Lista ===== -->
+    <main id="vista-lista" class="vista" aria-labelledby="titulo-lista">
+      <header class="cabecera">
+        <div class="cabecera-fila">
+          <h1 id="titulo-lista">Lista</h1>
+          <p id="progreso" class="progreso" aria-live="polite"></p>
+        </div>
+
+        <form id="form-agregar" class="agregar" autocomplete="off">
+          <label for="campo-agregar" class="oculto">Agregar producto</label>
+          <input
+            id="campo-agregar"
+            type="text"
+            inputmode="text"
+            enterkeyhint="done"
+            placeholder="Agregar… (ej: 2 leches)"
+            autocapitalize="sentences"
+            autocorrect="on"
+            spellcheck="false"
+          />
+          <button type="submit" class="boton-agregar" aria-label="Agregar">+</button>
+        </form>
+        <ul id="sugerencias" class="sugerencias" role="listbox" hidden></ul>
+      </header>
+
+      <section id="lista" class="lista" aria-label="Productos por categoría"></section>
+
+      <div id="lista-vacia" class="vacio" hidden>
+        <p class="vacio-titulo">La lista está vacía</p>
+        <p>Escribí arriba lo que te falta, o agregalo desde <b>Frecuentes</b>.</p>
+      </div>
+
+      <div id="acciones" class="acciones" hidden>
+        <button id="btn-destachar" type="button" class="boton secundario">
+          Destachar todo
+        </button>
+        <button id="btn-terminar" type="button" class="boton primario">
+          Terminé la compra
+        </button>
+      </div>
+    </main>
+
+    <!-- ===== Vista: Frecuentes ===== -->
+    <main id="vista-frecuentes" class="vista" aria-labelledby="titulo-frecuentes" hidden>
+      <header class="cabecera">
+        <div class="cabecera-fila">
+          <h1 id="titulo-frecuentes">Frecuentes</h1>
+        </div>
+        <p class="ayuda">Tocá un producto para sumarlo a la lista.</p>
+      </header>
+      <ul id="lista-frecuentes" class="frecuentes"></ul>
+      <div id="frecuentes-vacio" class="vacio" hidden>
+        <p class="vacio-titulo">Todavía no hay frecuentes</p>
+        <p>Todo lo que agregues a la lista va a aparecer acá.</p>
+      </div>
+    </main>
+
+    <!-- ===== Barra de pestañas ===== -->
+    <nav class="pestanas" aria-label="Secciones">
+      <button type="button" class="pestana activa" data-vista="lista" aria-current="page">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>
+        <span>Lista</span>
+      </button>
+      <button type="button" class="pestana" data-vista="frecuentes">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg>
+        <span>Frecuentes</span>
+      </button>
+    </nav>
+
+    <!-- ===== Ventana para editar un producto ===== -->
+    <dialog id="dialogo-editar" class="hoja">
+      <form method="dialog" id="form-editar">
+        <h2>Editar producto</h2>
+        <label class="campo">
+          <span>Nombre</span>
+          <input id="editar-nombre" type="text" required autocomplete="off" />
+        </label>
+        <label class="campo">
+          <span>Cantidad <small>(opcional)</small></span>
+          <input id="editar-cantidad" type="text" placeholder="ej: 2, 1 kg" autocomplete="off" />
+        </label>
+        <fieldset class="campo">
+          <legend>Categoría</legend>
+          <div id="editar-categorias" class="chips"></div>
+        </fieldset>
+        <div class="hoja-botones">
+          <button type="button" id="editar-borrar" class="boton peligro">Borrar</button>
+          <button type="button" id="editar-cancelar" class="boton secundario">Cancelar</button>
+          <!-- autofocus acá para que al abrir no salte el teclado -->
+          <button type="submit" id="editar-guardar" class="boton primario" autofocus>Guardar</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- ===== Ventana de confirmación ===== -->
+    <dialog id="dialogo-confirmar" class="hoja">
+      <form method="dialog">
+        <h2 id="confirmar-titulo"></h2>
+        <p id="confirmar-texto"></p>
+        <div class="hoja-botones">
+          <button value="no" class="boton secundario">Cancelar</button>
+          <button value="si" class="boton primario" id="confirmar-si">Sí</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- ===== Aviso chiquito abajo (con "Deshacer") ===== -->
+    <div id="aviso" class="aviso" role="status" aria-live="polite" hidden>
+      <span id="aviso-texto"></span>
+      <button type="button" id="aviso-accion" class="aviso-accion" hidden></button>
+    </div>
+  </body>
+</html>

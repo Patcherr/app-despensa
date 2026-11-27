@@ -1,0 +1,232 @@
+// Guardado de datos en el teléfono (localStorage).
+// Todo vive en un solo objeto que se guarda entero cada vez que cambia algo.
+// Es simple y alcanza de sobra para una lista de compras.
+
+import { adivinarCategoria, normalizar } from './categorias.js';
+
+const CLAVE = 'despensa-v1';
+
+// Forma de los datos:
+// {
+//   items: [{ id, nombre, cantidad, categoria, tachado, creado }],
+//   historial: { [nombreNormalizado]: { nombre, categoria, veces, ultima } },
+//   categoriasElegidas: { [nombreNormalizado]: categoria }  // lo que moviste a mano
+// }
+function vacio() {
+  return { items: [], historial: {}, categoriasElegidas: {} };
+}
+
+let estado = cargar();
+const suscriptores = new Set();
+
+function cargar() {
+  try {
+    const crudo = localStorage.getItem(CLAVE);
+    if (!crudo) return vacio();
+    return { ...vacio(), ...JSON.parse(crudo) };
+  } catch (error) {
+    console.error('No se pudieron leer los datos guardados', error);
+    return vacio();
+  }
+}
+
+function guardar() {
+  localStorage.setItem(CLAVE, JSON.stringify(estado));
+  suscriptores.forEach((fn) => fn(estado));
+}
+
+// La interfaz se suscribe para redibujarse cada vez que cambian los datos.
+export function suscribir(fn) {
+  suscriptores.add(fn);
+  fn(estado);
+}
+
+export function obtenerEstado() {
+  return estado;
+}
+
+// Le pedimos al navegador que no borre los datos si se queda sin espacio.
+export function pedirAlmacenamientoPersistente() {
+  if (navigator.storage && navigator.storage.persist) {
+    navigator.storage.persist().catch(() => {});
+  }
+}
+
+function nuevoId() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+}
+
+function capitalizar(texto) {
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
+}
+
+// Separa la cantidad del nombre: "2 leches" → { cantidad: "2", nombre: "Leches" },
+// "1 kg de papas" → { cantidad: "1 kg", nombre: "Papas" }, "yerba x2" → { "2", "Yerba" }.
+const UNIDADES =
+  'kg|kgs|kilo|kilos|g|gr|grs|gramos|l|lt|lts|litro|litros|ml|cc|u|un|unid|unidades|paq|paquete|paquetes|docena|docenas|maple|maples|botella|botellas|lata|latas|caja|cajas';
+const RE_CANTIDAD_ADELANTE = new RegExp(
+  `^(\\d+(?:[.,]\\d+)?(?:\\s*(?:${UNIDADES})\\b)?)\\s+(?:de\\s+)?(.+)$`,
+  'i'
+);
+const RE_CANTIDAD_ATRAS = /^(.+?)\s+x\s*(\d+(?:[.,]\d+)?)$/i;
+
+export function separarCantidad(texto) {
+  const limpio = texto.trim().replace(/\s+/g, ' ');
+  let m = limpio.match(RE_CANTIDAD_ADELANTE);
+  if (m) return { cantidad: m[1].replace(/\s+/g, ' '), nombre: capitalizar(m[2]) };
+  m = limpio.match(RE_CANTIDAD_ATRAS);
+  if (m) return { cantidad: m[2], nombre: capitalizar(m[1]) };
+  return { cantidad: '', nombre: capitalizar(limpio) };
+}
+
+// Categoría para un producto: primero lo que elegiste a mano, después el diccionario.
+export function categoriaPara(nombre) {
+  const clave = normalizar(nombre);
+  return estado.categoriasElegidas[clave] || adivinarCategoria(nombre);
+}
+
+function anotarEnHistorial(nombre, categoria) {
+  const clave = normalizar(nombre);
+  const previo = estado.historial[clave];
+  estado.historial[clave] = {
+    nombre,
+    categoria,
+    veces: (previo?.veces || 0) + 1,
+    ultima: Date.now(),
+  };
+}
+
+// Agrega un producto. Si ya estaba en la lista:
+//  - y estaba tachado, lo destacha;
+//  - si no, solo actualiza la cantidad (si escribiste una).
+// Devuelve 'agregado', 'destachado' o 'repetido' para avisar en pantalla.
+export function agregarItem(texto) {
+  const { cantidad, nombre } = separarCantidad(texto);
+  if (!nombre) return null;
+  const clave = normalizar(nombre);
+  const existente = estado.items.find((i) => normalizar(i.nombre) === clave);
+
+  if (existente) {
+    if (cantidad) existente.cantidad = cantidad;
+    const resultado = existente.tachado ? 'destachado' : 'repetido';
+    existente.tachado = false;
+    guardar();
+    return { resultado, item: existente };
+  }
+
+  const item = {
+    id: nuevoId(),
+    nombre,
+    cantidad,
+    categoria: categoriaPara(nombre),
+    tachado: false,
+    creado: Date.now(),
+  };
+  estado.items.push(item);
+  anotarEnHistorial(nombre, item.categoria);
+  guardar();
+  return { resultado: 'agregado', item };
+}
+
+export function alternarTachado(id) {
+  const item = estado.items.find((i) => i.id === id);
+  if (!item) return;
+  item.tachado = !item.tachado;
+  guardar();
+}
+
+export function editarItem(id, { nombre, cantidad, categoria }) {
+  const item = estado.items.find((i) => i.id === id);
+  if (!item) return;
+  const nombreLimpio = capitalizar((nombre || '').trim()) || item.nombre;
+  const clave = normalizar(nombreLimpio);
+
+  // Si cambiaste la categoría a mano, la recordamos para la próxima vez.
+  if (categoria && categoria !== item.categoria) {
+    estado.categoriasElegidas[clave] = categoria;
+    if (estado.historial[clave]) estado.historial[clave].categoria = categoria;
+  }
+
+  // Si cambiaste el nombre, el historial pasa a conocerlo con el nombre nuevo.
+  if (nombreLimpio !== item.nombre && !estado.historial[clave]) {
+    const viejo = estado.historial[normalizar(item.nombre)];
+    estado.historial[clave] = {
+      nombre: nombreLimpio,
+      categoria: categoria || item.categoria,
+      veces: viejo?.veces || 1,
+      ultima: Date.now(),
+    };
+  }
+
+  item.nombre = nombreLimpio;
+  item.cantidad = (cantidad || '').trim();
+  item.categoria = categoria || item.categoria;
+  guardar();
+}
+
+// Borra un ítem y lo devuelve (con su posición) para poder deshacer.
+export function borrarItem(id) {
+  const indice = estado.items.findIndex((i) => i.id === id);
+  if (indice === -1) return null;
+  const [item] = estado.items.splice(indice, 1);
+  guardar();
+  return { item, indice };
+}
+
+export function restaurarItem({ item, indice }) {
+  estado.items.splice(Math.min(indice, estado.items.length), 0, item);
+  guardar();
+}
+
+export function destacharTodo() {
+  estado.items.forEach((i) => (i.tachado = false));
+  guardar();
+}
+
+// "Terminé la compra": saca lo tachado y deja lo pendiente para la próxima.
+export function terminarCompra() {
+  const comprados = estado.items.filter((i) => i.tachado);
+  estado.items = estado.items.filter((i) => !i.tachado);
+  guardar();
+  return comprados.length;
+}
+
+// Productos frecuentes: el historial ordenado por cuántas veces lo agregaste.
+export function frecuentes() {
+  return Object.values(estado.historial).sort(
+    (a, b) => b.veces - a.veces || b.ultima - a.ultima
+  );
+}
+
+// Sugerencias mientras escribís: productos del historial que coinciden
+// y que no estén ya pendientes en la lista.
+export function sugerencias(texto, maximo = 5) {
+  const { nombre } = separarCantidad(texto);
+  const buscado = normalizar(nombre);
+  if (!buscado) return [];
+  const pendientes = new Set(
+    estado.items.filter((i) => !i.tachado).map((i) => normalizar(i.nombre))
+  );
+  return frecuentes()
+    .filter((h) => {
+      const clave = normalizar(h.nombre);
+      return !pendientes.has(clave) && clave.includes(buscado) && clave !== buscado;
+    })
+    .sort((a, b) => {
+      // Primero los que empiezan con lo que escribiste.
+      const ea = normalizar(a.nombre).startsWith(buscado) ? 0 : 1;
+      const eb = normalizar(b.nombre).startsWith(buscado) ? 0 : 1;
+      return ea - eb;
+    })
+    .slice(0, maximo);
+}
+
+export function olvidarFrecuente(nombre) {
+  delete estado.historial[normalizar(nombre)];
+  guardar();
+}
+
+export function estaEnLista(nombre) {
+  const clave = normalizar(nombre);
+  return estado.items.some((i) => !i.tachado && normalizar(i.nombre) === clave);
+}
